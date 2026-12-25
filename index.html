@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Escolher produtos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#1D2723;font:17px/1.4 Arial,sans-serif}
+main{max-width:480px;margin:auto;padding:20px 16px 120px}
+h1{font-size:22px;color:#12483A;margin:0 0 14px}
+label{display:flex;gap:14px;align-items:center;min-height:84px;padding:12px 14px;margin:0 0 10px;border:1px solid #C9DDD3;border-radius:8px;cursor:pointer}
+label:has(:checked){background:#EAF4EF;border-color:#1F7A5C}
+input{width:26px;height:26px;flex:none;accent-color:#1F7A5C}
+b,small{display:block}
+small{font-size:15px;color:#4A5A54}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #D5E5DD;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+button{display:block;width:100%;max-width:448px;margin:auto;padding:16px;border:1px solid #1F7A5C;border-radius:8px;background:#1F7A5C;color:#fff;font:bold 18px Arial,sans-serif}
+button:disabled{background:#fff;color:#4A5A54;border-color:#C9DDD3}
+</style>
+</head>
+<body>
+<main><h1>Marque os que vão seguir</h1><div id="lista"></div></main>
+<footer><button id="ir" disabled>Seguir</button></footer>
+<script>
+// Tela sem dados próprios: tudo vem na parte do link depois do "#", que o navegador não manda ao servidor.
+// O botão só abre o e-mail de resposta pronto. Quem confere remetente, código e decisão é o celular.py.
+const lista = document.getElementById("lista"), ir = document.getElementById("ir");
+let d = null;
+function mostra() {
+  lista.replaceChildren(); ir.disabled = true; ir.textContent = "Seguir"; d = null;
+  try {
+    const b = atob(location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
+    d = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, x => x.charCodeAt(0))));
+    for (const i of d.itens) {
+      const l = document.createElement("label"), c = document.createElement("input"), t = document.createElement("span");
+      c.type = "checkbox"; c.value = i.sim;
+      for (const [tag, x] of [["b", i.nome], ["small", i.pede], ["small", i.lucro]]) if (x) { const e = document.createElement(tag); e.textContent = x; t.append(e); }
+      l.append(c, t); lista.append(l);
+    }
+  } catch { lista.textContent = "Abra esta tela pelo botão do e-mail."; }
+}
+const marcados = () => [...lista.querySelectorAll(":checked")];
+lista.onchange = () => { const n = marcados().length; ir.disabled = !n; ir.textContent = n ? `Seguir com ${n}` : "Seguir"; };
+ir.onclick = () => { location.href = "mailto:" + d.para + "?subject=" + encodeURIComponent(d.assunto) + "&body=" + encodeURIComponent(marcados().map(c => c.value).join("\r\n")); };
+onhashchange = mostra; mostra();
+</script>
+</body>
+</html>
