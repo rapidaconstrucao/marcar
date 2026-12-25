@@ -12,8 +12,10 @@
 body{margin:0;background:#fff;color:#1D2723;font:17px/1.4 Arial,sans-serif}
 main{max-width:480px;margin:auto;padding:20px 16px 120px}
 h1{font-size:22px;color:#12483A;margin:0 0 14px}
-label{display:flex;gap:14px;align-items:center;min-height:84px;padding:12px 14px;margin:0 0 10px;border:1px solid #C9DDD3;border-radius:8px;cursor:pointer}
-label:has(:checked){background:#EAF4EF;border-color:#1F7A5C}
+section{padding:12px 14px 4px;margin:0 0 12px;border:1px solid #C9DDD3;border-radius:8px}
+label{display:flex;gap:14px;align-items:center;min-height:52px;margin:0 -14px;padding:8px 14px;border-top:1px solid #D5E5DD;cursor:pointer}
+small+label{margin-top:10px}
+label:has(:checked){background:#EAF4EF}
 input{width:26px;height:26px;flex:none;accent-color:#1F7A5C}
 b,small{display:block}
 small{font-size:15px;color:#4A5A54}
@@ -35,16 +37,19 @@ function mostra() {
   try {
     const b = atob(location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
     d = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, x => x.charCodeAt(0))));
-    for (const i of d.itens) {
-      const l = document.createElement("label"), c = document.createElement("input"), t = document.createElement("span");
-      c.type = "checkbox"; c.value = i.sim;
-      for (const [tag, x] of [["b", i.nome], ["small", i.pede], ["small", i.lucro]]) if (x) { const e = document.createElement(tag); e.textContent = x; t.append(e); }
-      l.append(c, t); lista.append(l);
+    const novo = (tag, texto) => { const e = document.createElement(tag); e.textContent = texto; return e; };
+    for (const i of d.itens) {                                    // um quadro por produto, uma caixinha por escolha
+      const s = novo("section", ""); s.append(novo("b", i.nome), novo("small", i.pede));
+      for (const m of i.marcar || [{sim: i.sim, texto: "Seguir"}]) {
+        const l = novo("label", ""), c = document.createElement("input");
+        c.type = "checkbox"; c.value = m.sim; l.append(c, novo("span", m.texto)); s.append(l);
+      }
+      lista.append(s);
     }
   } catch { lista.textContent = "Abra esta tela pelo botão do e-mail."; }
 }
 const marcados = () => [...lista.querySelectorAll(":checked")];
-lista.onchange = () => { const n = marcados().length; ir.disabled = !n; ir.textContent = n ? `Seguir com ${n}` : "Seguir"; };
+lista.onchange = () => { const n = new Set(marcados().map(c => c.closest("section"))).size; ir.disabled = !n; ir.textContent = n ? `Seguir com ${n} ${n > 1 ? "produtos" : "produto"}` : "Seguir"; };
 ir.onclick = () => { location.href = "mailto:" + d.para + "?subject=" + encodeURIComponent(d.assunto) + "&body=" + encodeURIComponent(marcados().map(c => c.value).join("\r\n")); };
 onhashchange = mostra; mostra();
 </script>
